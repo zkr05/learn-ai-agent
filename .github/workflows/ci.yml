@@ -36,6 +36,9 @@ jobs:
       - name: 装依赖
         run: pip install -r study-review-agent/requirements.txt
 
+      - name: 周报当周证据与空记录提示（不调用模型）
+        run: cd study-review-agent && python test_weekly_evidence.py
+
       - name: SQLite 任务持久化（不调用模型）
         run: cd study-review-agent && python test_task_persistence.py
 

@@ -10,16 +10,16 @@
 
 把 Stage 5 的 study-review skill 按 Stage 7 生产化设计升级成完整 agent：[`study-review-agent/`](study-review-agent/)（[需求文档 SPEC](study-review-agent/SPEC.md)）
 
-**它真的在跑**：每周一北京时间 10:00，GitHub Actions 自动启动 → 采集仓库真实数据（git 历史 / stage 扫描 / 踩坑清单 / 上周报告）→ 调云端 LLM 生成报告 → 自动 commit 回仓库。→ [查看历次报告](study-review-agent/reports/)
+**它真的在跑**：每周一北京时间 10:00，GitHub Actions 自动启动 → 采集仓库真实数据（Git 历史 / 阶段统计 / 当周练习观察 / 上期学习进度）→ 调云端 LLM 生成报告 → 自动 commit 回仓库。→ [查看历次报告](study-review-agent/reports/)
 
 Harness 元件（全部亲手实现）：
 
 | 能力 | 实现 |
 |---|---|
-| 数据采集 | tool registry 管理 5 个工具，错误作为数据返回（`{"error", "retry_hint"}`）不 raise |
+| 数据采集 | tool registry 管理 Git 提交、阶段统计、当周练习观察和上期进度，错误作为数据返回（`{"error", "retry_hint"}`）不 raise |
 | 模型后端 | 本地 Ollama（$0）与云端 OpenAI 兼容 API 双后端；`auto` 模式 3s 探测 + fallback |
 | Retry recovery | 报告缺标题时，把缺失项反馈给模型重试一次；重试计入 stats |
-| Eval harness | 4 用例：结构完整性 / 诚实性（空数据必须说"无"）/ 内容正确性 / 故意挂掉的 demo → 通过率 3/4（demo 挂才证明 eval 有效）|
+| Eval harness | 检查周报结构、无踩坑时的提示、本周踩坑与学习建议。另有一条预期失败的负例。 |
 | Observability | 每次调用记录 latency + token，追加写入 `run_log.jsonl`（可查每次运行的耗时与用量）|
 | 成本控制 | 按 token 记账 + 可配单价自动算成本；本地 $0、云端约 $0.008/次 |
 | 自动化 | GitHub Actions 定时（cron）+ 手动触发，报告自动 commit（完整 CI/CD 闭环）|

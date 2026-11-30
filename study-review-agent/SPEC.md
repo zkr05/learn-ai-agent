@@ -15,7 +15,7 @@
 3. `## 下周学习建议`
 4. `## 作品集素材提醒`
 
-诚实性规则写进 system prompt：数据里没有的必须写"本周无"，禁止编造。
+易错点须有当周记录。无记录时如实说明。下周建议给出一到两条有当周依据、能验证完成的行动。
 
 ## 功能需求（对应 6 个 TODO）
 
@@ -25,12 +25,12 @@
 - 参考环境变量：`REVIEW_BACKEND` / `LOCAL_BASE_URL` / `LOCAL_MODEL` / `CLOUD_API_KEY` / `CLOUD_BASE_URL` / `CLOUD_MODEL`
 
 ### TODO 2 · Tool registry（数据采集）
-统一注册 5 个工具，**错误作为数据返回（`{"error":..., "retry_hint":...}`），不许 raise**（Stage 3 的教训）：
-- `git_log(days)`：最近 N 天提交（`git log --since`）
-- `scan_stages()`：各 stage 目录文件数 + 最近修改时间
-- `read_pitfalls()`：LEARNING-ROUTE.md 的 `## 4.` 踩坑小节
-- `read_selfcheck()`：LEARNING-ROUTE.md 的 `## 5.` 毕业自测小节
-- `read_last_report()`：最近一期报告（跨 session 长期记忆，Memory Pattern）
+数据采集按周报的时间窗口取证。采集失败返回错误信息：
+
+- `git_log(days)`：时间窗口内的提交，跳过仅更新生成报告的提交
+- `scan_stages()`：各 stage 目录的文件数和近期更新时间
+- `read_weekly_evidence()`：从当周已提交的练习观察中提取依据。明确记录的实际失误进入易错点，普通观察和预期失败用于理解练习场景
+- `read_last_report()`：上一期周报的学习进度，作为历史背景
 
 ### TODO 3 · LLM 调用包装（observability + cost）
 - 包装 chat.completions 调用，记录 latency + input/output tokens
@@ -38,13 +38,13 @@
 
 ### TODO 4 · 报告生成（retry recovery）
 - system prompt：四板块格式契约 + 诚实性规则
-- 生成后校验 4 个标题是否齐全；缺失则**带上缺失项反馈重试一次**
+- 生成后检查标题和建议的列表格式。发现问题时带上原因重试一次
 
 ### TODO 5 · Eval harness（`--eval`）
 至少 4 个用例：
 - structure：报告包含全部 4 个标题
-- honesty：空数据时输出含"本周无"类表述
-- pitfall：给定含关键词的踩坑数据，报告必须提到（如 embedding）
+- honesty：本周有索引练习但无踩坑时，易错点如实提示无记录，建议围绕当周主题
+- pitfall：输入含一条明确的 SQL 练习失误时，易错点注明来源，建议给出对应练习
 - demo_fail：一个**故意挂**的用例——挂了才证明 eval 能发现错误（Stage 7 练习 2 的设计）
 跑完输出通过率，结果追加写入 `reports/run_log.jsonl`
 
