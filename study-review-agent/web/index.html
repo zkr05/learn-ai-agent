@@ -2,92 +2,380 @@
 <html lang="zh-CN">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>学习复盘周报</title>
     <style>
         body {
+            margin: 0;
             font-family: "Microsoft YaHei", sans-serif;
-            background: #6d6f74;
-            padding: 24px;
+            color: #182236;
+            background: #eef2f7;
+            padding: 28px 20px;
         }
 
-        .list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            max-width: 720px;
+        main { max-width: 760px; margin: auto; }
+        h1 { margin-top: 0; }
+        h2 { margin: 0 0 14px; font-size: 20px; }
+        .panel, .card, .detail {
+            background: #fff;
+            border: 1px solid #dbe2ec;
+            border-radius: 8px;
+            padding: 16px 20px;
         }
-        
+
+        .panel { margin-bottom: 24px; }
+        .hint { margin: 5px 0 12px; color: #536078; font-size: 14px; }
+        label { display: block; font-weight: 700; }
+        input, button, textarea { font: inherit; }
+        input { max-width: 100%; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+        .action {
+            border: 1px solid #15539d;
+            border-radius: 6px;
+            background: #15539d;
+            color: #fff;
+            padding: 8px 14px;
+            cursor: pointer;
+        }
+        .action.secondary { background: #fff; color: #15539d; }
+        .action:disabled { opacity: .55; cursor: not-allowed; }
+        .status { margin: 10px 0 0; font-size: 14px; color: #455269; }
+        .status[data-error="true"] { color: #a12627; }
+        details { margin-top: 14px; }
+        details summary { color: #15539d; cursor: pointer; }
+        .paste label { margin: 12px 0 6px; }
+        .paste textarea, .copy-markdown {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #8b9ab0;
+            border-radius: 6px;
+            resize: vertical;
+        }
+        .paste button { margin-top: 8px; }
+        .samples { font-size: 14px; }
+        .samples h3 { margin: 12px 0 0; font-size: 14px; }
+        .samples pre { margin: 4px 0 0; padding: 8px 12px; background: #eef2f7; border: 0; }
+        .review { line-height: 1.6; overflow-wrap: anywhere; }
+        .review-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #dbe2ec;
+        }
+        .review-header h2 { margin: 0; }
+        .review-section { margin-top: 18px; }
+        .review-section h3 { margin: 0 0 8px; font-size: 16px; }
+        .review-items { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+        .review-item, .review-advice {
+            margin: 0;
+            padding: 10px 12px;
+            background: #f6f8fb;
+            border: 1px solid #dbe2ec;
+            border-radius: 6px;
+        }
+        .review-item p { margin: 0; white-space: pre-wrap; }
+        .review-item-title { font-weight: 600; }
+        .review-source { margin-top: 4px; font-size: 13px; }
+        .review-source blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid #bac9da; white-space: pre-wrap; }
+        .review-fix { margin-top: 8px; padding-top: 8px; border-top: 1px solid #dbe2ec; }
+        .review-fix h4 { margin: 0 0 2px; font-size: 14px; }
+        .review p.review-meta { margin: 4px 0 0; }
+        .review-meta { color: #536078; font-size: 13px; }
+        .review-advice { white-space: pre-wrap; }
+        .copy-markdown { margin-top: 12px; }
+        pre {
+            margin: 14px 0 0;
+            border-top: 1px solid #dbe2ec;
+            padding-top: 14px;
+            font: inherit;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .list { display: flex; flex-direction: column; gap: 10px; }
         .card {
             display: flex;
-            gap: 16px;
-            padding: 14px 18px;
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, .88);
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 8px 16px;
+            text-align: left;
+            color: inherit;
+            cursor: pointer;
         }
-
-        .card:hover {
-            background: #eef4ff;
-        }
+        .card:hover { background: #eef4ff; }
         .detail {
-          max-width: 720px;
-          margin-top: 20px;
-          padding: 16px 20px;
-          background: #fff;
-          border-radius: 8px;
-          min-height: 40px;
-          font-size: 14px;
-          line-height: 1.7;
-          white-space: pre-wrap;
+            margin-top: 14px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
-        .week { font-weight: 700; width: 90px; }
-        .file { flex: 1; color: #555; }
-        .size, .date{ color: #888; font-size: 13px; }
+        .week { font-weight: 700; }
+        .file { flex: 1; color: #34415a; overflow-wrap: anywhere; }
+        .size, .date { color: #536078; font-size: 13px; }
     </style>
 </head>
 <body>
+<main>
     <h1>学习复盘周报</h1>
-    <div class="list"></div>
-    <div class="detail"></div>
 
-    <script>
-      async function render(){
-        const resp = await fetch("http://127.0.0.1:8000/reports");
-        const data = await resp.json();
-        const reports = data.reports;
-      
+    <section class="panel" aria-labelledby="import-title">
+        <h2 id="import-title">从笔记生成复盘</h2>
+        <form id="note-form">
+            <label for="note-files">选择笔记文件</label>
+            <p class="hint" id="note-form-hint">可一次选择多份 UTF-8 的 .txt 或 .md 文件。</p>
+            <input id="note-files" type="file" accept=".txt,.md" multiple required aria-describedby="note-form-hint">
+            <div class="actions">
+                <button class="action" id="generate-review" type="submit">从文件生成</button>
+                <button class="action secondary" id="sample-review" type="button">用示例试跑</button>
+            </div>
+            <details class="paste" id="paste-notes">
+                <summary>直接粘贴笔记</summary>
+                <label for="paste-text">笔记正文</label>
+                <textarea id="paste-text" rows="5"></textarea>
+                <button class="action" id="paste-review" type="button" disabled>从粘贴内容生成</button>
+            </details>
+            <p class="status" id="note-status" role="status" aria-live="polite"></p>
+            <details class="samples" id="sample-notes">
+                <summary>查看示例原文</summary>
+                <h3>课堂笔记.md</h3>
+                <pre data-filename="课堂笔记.md">复习了 SQL。
 
-      let html = "";
-      for(const r of reports){
-        html += `<div class="card" data-week="${r.week}">
-          <span class="week">${r.week}</span>
-          <span class="file">${r.file}</span>
-          <span class="size">${r.size_bytes} 字节</span>
-          <span class="date">${r.modified}</span>
-        </div>`;
-      }
+我运行 SELECT 报 no such column: total，现在还没修好。</pre>
+                <h3>练习计划.txt</h3>
+                <pre data-filename="练习计划.txt">例题预计会报错，我还没有运行。</pre>
+            </details>
+        </form>
+    </section>
 
-      document.querySelector(".list").innerHTML = html;
+    <article class="panel review" id="note-result" aria-labelledby="review-title" hidden>
+        <header class="review-header">
+            <h2 id="review-title">学习复盘</h2>
+            <button class="action secondary" id="copy-review" type="button" hidden>复制 Markdown</button>
+        </header>
+        <textarea class="copy-markdown" id="copy-markdown" aria-label="可手动复制的 Markdown" rows="5" readonly hidden></textarea>
+        <div id="review-body"></div>
+    </article>
+
+    <section aria-labelledby="history-title">
+        <h2 id="history-title">历史周报</h2>
+        <div class="list"></div>
+        <div class="detail" aria-live="polite" hidden></div>
+    </section>
+</main>
+
+<script>
+    // 由 FastAPI 打开时使用同源地址，双击 HTML 时仍可连接原有的本地服务。
+    const apiBase = location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+    const noteForm = document.querySelector("#note-form");
+    const noteFiles = document.querySelector("#note-files");
+    const pasteText = document.querySelector("#paste-text");
+    const noteStatus = document.querySelector("#note-status");
+    const noteResult = document.querySelector("#note-result");
+    const generateButton = document.querySelector("#generate-review");
+    const sampleButton = document.querySelector("#sample-review");
+    const pasteButton = document.querySelector("#paste-review");
+    const copyButton = document.querySelector("#copy-review");
+    const copyMarkdown = document.querySelector("#copy-markdown");
+    const reviewBody = document.querySelector("#review-body");
+    let reviewMarkdown = "";
+
+    function reportText(tag, value, className = "") {
+        const element = document.createElement(tag);
+        element.textContent = value;
+        element.className = className;
+        return element;
     }
 
-      const listEl = document.querySelector(".list");
-      const detailEl = document.querySelector(".detail");
+    function sourceLocation(source) {
+        return `${source.file} 第 ${source.line} 行`;
+    }
 
-      listEl.addEventListener("click", async (e) => {
-        const card = e.target.closest(".card");
-        if(!card) return;
-        
-        const week = card.dataset.week;
-        if(!week) return;
-        const resp = await fetch(`http://127.0.0.1:8000/reports/${week}`);
-        if(!resp.ok){
-          detailEl.textContent = `加载失败：${resp.status}`;
-          return;
+    function renderReview(report, markdown) {
+        if (!report) {
+            reviewBody.replaceChildren(reportText("pre", markdown));
+            return;
         }
-        const data = await resp.json();
-        detailEl.textContent = data.content;
-      });
-      render();
-    </script>
+
+        const body = document.createDocumentFragment();
+        const groups = [
+            {title: "学习进展", entries: report.progress, empty: "未找到可核对的学习进展。", showFix: false},
+            {title: "实际遇到的问题", entries: report.issues, empty: "暂无可核对的实际错误。", showFix: true},
+        ];
+        for (const group of groups) {
+            const section = document.createElement("section");
+            section.className = "review-section";
+            section.append(reportText("h3", group.title));
+            const list = document.createElement("ul");
+            list.className = "review-items";
+            for (const entry of group.entries) {
+                const item = reportText("li", "", "review-item");
+                const source = reportText("details", "", "review-source");
+                const label = group.showFix ? "报错原文" : "查看原文";
+                source.append(reportText("summary", `${label} · ${sourceLocation(entry.source)}`));
+                source.append(reportText("blockquote", entry.source.text));
+                item.append(reportText("p", entry.summary, "review-item-title"), source);
+
+                if (group.showFix) {
+                    const fix = reportText("div", "", "review-fix");
+                    fix.append(reportText("h4", "修正记录"));
+                    if (entry.fix) {
+                        fix.append(reportText("p", entry.fix.text));
+                        fix.append(reportText("p", `修正出处 · ${sourceLocation(entry.fix)}`, "review-meta"));
+                    } else {
+                        fix.append(reportText("p", "未找到可核对的原文。", "review-meta"));
+                    }
+                    item.append(fix);
+                }
+                list.append(item);
+            }
+            section.append(group.entries.length ? list : reportText("p", group.empty, "review-meta"));
+            if (group.showFix && report.rejected_issues) {
+                section.append(reportText("p", `另有 ${report.rejected_issues} 条候选问题无法核对出处，已省略。`, "review-meta"));
+            }
+            body.append(section);
+        }
+        const next = reportText("section", "", "review-section");
+        next.append(reportText("h3", "下一步建议"));
+        next.append(reportText("p", report.advice || "暂无建议。", "review-advice"));
+        body.append(next);
+        reviewBody.replaceChildren(body);
+    }
+
+    async function generateReview(readNotes, kind = "") {
+        generateButton.disabled = true;
+        sampleButton.disabled = true;
+        pasteButton.disabled = true;
+        pasteText.disabled = true;
+        noteFiles.disabled = true;
+        noteResult.hidden = true;
+        copyButton.hidden = true;
+        copyMarkdown.hidden = true;
+        noteStatus.dataset.error = "false";
+        noteStatus.textContent = kind ? `正在根据${kind}笔记生成复盘…` : "正在读取笔记并生成复盘…";
+
+        try {
+            const notes = await readNotes();
+            const response = await fetch(`${apiBase}/notes/review`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ notes }),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                const detail = typeof result?.detail === "string" ? result.detail : "";
+                throw new Error(detail || `生成失败（HTTP ${response.status}）。`);
+            }
+            if (typeof result?.markdown !== "string") {
+                throw new Error("服务端没有返回复盘正文。");
+            }
+
+            renderReview(result.report, result.markdown);
+            reviewMarkdown = result.markdown;
+            noteResult.hidden = false;
+            copyButton.textContent = "复制 Markdown";
+            copyButton.hidden = false;
+            noteStatus.textContent = `已根据 ${result.paragraph_count} 段${kind}笔记生成复盘。`;
+        } catch (error) {
+            noteStatus.dataset.error = "true";
+            noteStatus.textContent = error.message || "生成失败，请重试。";
+        } finally {
+            generateButton.disabled = false;
+            sampleButton.disabled = false;
+            pasteText.disabled = false;
+            pasteButton.disabled = !pasteText.value.trim();
+            noteFiles.disabled = false;
+        }
+    }
+
+    noteForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const files = Array.from(noteFiles.files);
+        if (!files.length) return;
+        generateReview(() => Promise.all(files.map(async (file) => ({
+            name: file.name,
+            text: await file.text(),
+        }))));
+    });
+
+    sampleButton.addEventListener("click", () => {
+        generateReview(() => Array.from(document.querySelectorAll("#sample-notes pre"), (note) => ({
+            name: note.dataset.filename,
+            text: note.textContent,
+        })), "示例");
+    });
+
+    pasteText.addEventListener("input", () => {
+        pasteButton.disabled = !pasteText.value.trim();
+    });
+
+    pasteButton.addEventListener("click", () => {
+        const text = pasteText.value;
+        if (!text.trim()) return;
+        generateReview(() => [{ name: "粘贴笔记.txt", text }], "粘贴的");
+    });
+
+    copyButton.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(reviewMarkdown);
+            copyButton.textContent = "已复制 Markdown";
+        } catch {
+            copyMarkdown.value = reviewMarkdown;
+            copyMarkdown.hidden = false;
+            copyMarkdown.select();
+        }
+    });
+
+    const listEl = document.querySelector(".list");
+    const detailEl = document.querySelector(".detail");
+
+    async function renderHistory() {
+        const response = await fetch(`${apiBase}/reports`);
+        if (!response.ok) throw new Error(`加载历史周报失败（HTTP ${response.status}）。`);
+        const data = await response.json();
+        for (const report of data.reports) {
+            const card = document.createElement("button");
+            card.className = "card";
+            card.type = "button";
+            card.dataset.week = report.week;
+            for (const [className, value] of [
+                ["week", report.week], ["file", report.file],
+                ["size", `${report.size_bytes} 字节`], ["date", report.modified],
+            ]) {
+                const label = document.createElement("span");
+                label.className = className;
+                label.textContent = value;
+                card.append(label);
+            }
+            listEl.append(card);
+        }
+        if (!data.reports.length) listEl.textContent = "暂无历史周报。";
+    }
+
+    listEl.addEventListener("click", async (event) => {
+        const card = event.target.closest(".card");
+        if (!card?.dataset.week) return;
+
+        detailEl.hidden = false;
+        detailEl.textContent = "正在加载…";
+        try {
+            const week = encodeURIComponent(card.dataset.week);
+            const response = await fetch(`${apiBase}/reports/${week}`);
+            if (!response.ok) throw new Error(`加载失败（HTTP ${response.status}）。`);
+            const data = await response.json();
+            detailEl.textContent = data.content;
+        } catch (error) {
+            detailEl.textContent = error.message;
+        }
+    });
+
+    renderHistory().catch((error) => {
+        listEl.textContent = error.message || "加载历史周报失败。";
+    });
+</script>
 </body>
 </html>

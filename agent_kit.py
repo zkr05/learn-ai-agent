@@ -76,14 +76,23 @@ def timed(label: str, stats: list):
         stats.append({"tool": label, "latency_ms": elapsed})
 
 
-def call_llm(client: OpenAI, cfg: dict, system: str, user: str, stats: list) -> tuple[str, dict]:
+def call_llm(
+    client: OpenAI, cfg: dict, system: str, user: str, stats: list,
+    *, response_format: dict | None = None, temperature: float | None = None,
+) -> tuple[str, dict]:
     """调用 chat.completions，返回 (回复文本, {"input": n, "output": n})。
     token 数从 resp.usage 里拿；把 tokens 也写进 stats。"""
+    options = {}
+    if response_format is not None:
+        options["response_format"] = response_format
+    if temperature is not None:
+        options["temperature"] = temperature
     with timed("call_llm", stats):
         resp = client.chat.completions.create(
-            model = cfg["model"],
-            messages = [{"role": "system", "content":system},
-                        {"role": "user", "content":user}]
+            model=cfg["model"],
+            messages=[{"role": "system", "content": system},
+                      {"role": "user", "content": user}],
+            **options,
         )
         in_tokens = resp.usage.prompt_tokens
         out_tokens = resp.usage.completion_tokens

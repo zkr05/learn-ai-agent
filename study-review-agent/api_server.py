@@ -25,12 +25,23 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, Field, field_validator
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from reports_store import (available_weeks, normalize_week, read_report_text,
                            list_reports as store_list_reports, backend_name)
+from note_report import NotesReport, build_notes_report
+from cloud_endpoint import INVALID_ADDRESS
+from note_models import (NoteConnection, check_connection_input, classify_cloud,
+                         default_local_model, list_models)
+from profile_api import resolve_connection, router as profile_router
+from profile_store import ProfileError, ProfileRef
 from review_agent import run_once
+from review_notes import check_note_format, classify_locally, split_note_contents
 from task_store import TaskStore
 
 logger = logging.getLogger(__name__)
@@ -46,6 +57,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="study-review agent API", version="0.1", lifespan=lifespan)
+app.include_router(profile_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -69,6 +81,30 @@ class ReportRequest(BaseModel):
     )
 
 
+class NoteInput(BaseModel):
+    name: str = Field(examples=["学习笔记.txt"])
+    text: str = Field(examples=["今天读了 JOIN 的例题，并手算了结果。"])
+
+    @field_validator("name")
+    @classmethod
+    def validate_note_name(cls, name: str) -> str:
+        if not name.strip() or "/" in name or "\\" in name:
+            raise ValueError("请传文件名，例如 学习笔记.txt")
+        check_note_format(name)
+        return name
+
+
+class NotesReviewRequest(BaseModel):
+    notes: list[NoteInput] = Field(min_length=1)
+    connection: NoteConnection | ProfileRef = Field(default_factory=lambda: NoteConnection(mode="local"))
+
+
+class NotesReviewResponse(BaseModel):
+    paragraph_count: int
+    markdown: str
+    report: NotesReport
+
+
 class ReportSummary(BaseModel):
     """单份周报的目录信息（/reports 列表里的一项）。"""
 
@@ -82,6 +118,28 @@ class ReportList(BaseModel):
     """GET /reports 的响应体：外面套一层对象，以后加 total/cursor 不破坏兼容。"""
 
     reports: list[ReportSummary]
+
+
+def mount_workspace(application: FastAPI, dist: Path) -> None:
+    """在启动时选择首页。只安装 Python 的环境仍然可以使用原版网页。"""
+    legacy = HERE / "web" / "index.html"
+    index = dist / "index.html"
+    assets = dist / "assets"
+    if index.is_file() and assets.is_dir():
+        application.mount("/assets", StaticFiles(directory=assets), name="assets")
+    else:
+        index = legacy
+
+    @application.get("/", include_in_schema=False)
+    def review_workspace() -> FileResponse:
+        return FileResponse(index, media_type="text/html", headers={"Cache-Control": "no-cache"})
+
+    @application.get("/legacy", include_in_schema=False)
+    def legacy_workspace() -> FileResponse:
+        return FileResponse(legacy, media_type="text/html")
+
+
+mount_workspace(app, HERE / "frontend" / "dist")
 
 
 @app.get("/health")
@@ -125,6 +183,65 @@ def create_report(req: ReportRequest, background: BackgroundTasks, request: Requ
     task_id = store.create(req.backend, req.days)
     background.add_task(_run_report_task, store, task_id, req.backend, req.days)
     return {"task_id": task_id, "status": "pending", "poll": f"/tasks/{task_id}"}
+
+
+@app.exception_handler(ProfileError)
+async def profile_error(request: Request, error: ProfileError):
+    return JSONResponse(status_code=error.status, content={"detail": str(error)})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, error: RequestValidationError):
+    # FastAPI 默认会把不合法的输入回显给客户端，连接配置和笔记不应出现在错误里。
+    if request.url.path.startswith("/notes/"):
+        if any("base_url" in item["loc"] and item["type"] == "value_error" for item in error.errors()):
+            return JSONResponse(status_code=422, content={"detail": INVALID_ADDRESS})
+        if request.url.path.startswith("/notes/profiles"):
+            return JSONResponse(status_code=422, content={"detail": "请检查配置名称、模型和接口地址。"})
+        return JSONResponse(status_code=422, content={"detail": "请检查模型配置、笔记正文和文件格式（.txt 或 .md）。"})
+    return await request_validation_exception_handler(request, error)
+
+
+@app.get("/notes/models/config")
+def note_model_config() -> dict:
+    return {"local_model": default_local_model()}
+
+
+@app.post("/notes/models/test")
+def test_model_connection(connection: NoteConnection | ProfileRef, request: Request) -> dict:
+    """读取可用模型列表。测试请求只带连接配置，无需笔记。"""
+    settings, authorization = resolve_connection(request, connection)
+    try:
+        models = list_models(settings, authorization)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"models": models}
+
+
+@app.post("/notes/review", response_model=NotesReviewResponse)
+def review_note_contents(req: NotesReviewRequest, request: Request) -> NotesReviewResponse:
+    """根据请求中提供的笔记正文生成 Markdown 复盘。"""
+    records = split_note_contents([(note.name, note.text) for note in req.notes])
+    if not records:
+        raise HTTPException(status_code=422, detail="请提供至少一段学习笔记。")
+    connection, authorization = resolve_connection(request, req.connection)
+    try:
+        check_connection_input(connection, authorization)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    try:
+        if connection.mode == "cloud":
+            analysis = classify_cloud(records, connection, authorization)
+        else:
+            analysis = classify_locally(records, model=connection.model)
+    except ValueError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    report = build_notes_report(records, analysis)
+    return NotesReviewResponse(
+        paragraph_count=len(records),
+        markdown=report.to_markdown(),
+        report=report,
+    )
 
 
 @app.get("/tasks/{task_id}")

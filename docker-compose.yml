@@ -9,16 +9,21 @@ services:
       dockerfile: Dockerfile
 
     # 端口映射：格式是 "宿主机端口:容器端口"。
-    # 这里两边都写 8000 —— 左边是你浏览器访问的端口，右边是容器里 uvicorn 监听的端口（= EXPOSE 那个）。
+    # 仅在本机访问。宿主机端口可用 STUDY_PORT 调整，容器内部仍监听 8000。
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${STUDY_PORT:-8000}:8000"
 
     environment:
       REVIEW_BACKEND: ${REVIEW_BACKEND:-local}
       STUDY_TASK_DB_PATH: /app/task-data/tasks.db
+      STUDY_PROFILE_DB: /app/profile-data/profiles.db
+      STUDY_PROFILE_KEY_FILE: /app/profile-keys/profiles.key
       # 关键：容器里的 localhost 指的是**容器自己**，连不到宿主机的 Ollama。
       # host.docker.internal 是 Docker 提供的一个特殊域名，指向宿主机。
       LOCAL_BASE_URL: ${LOCAL_BASE_URL:-http://host.docker.internal:11434/v1}
+      LOCAL_MODEL: ${LOCAL_MODEL:-qwen2.5:7b}
+      NOTES_CLOUD_URLS: ${NOTES_CLOUD_URLS:-}
+      NOTES_FAKE_IP: ${NOTES_FAKE_IP:-0}
       CLOUD_API_KEY: ${CLOUD_API_KEY:-}
 
     # Linux 服务器上还需要下面两行才能解析 host.docker.internal
@@ -30,8 +35,12 @@ services:
     volumes:
       - ./study-review-agent/reports:/app/study-review-agent/reports
       - task-data:/app/task-data
+      - profile-data:/app/profile-data
+      - profile-keys:/app/profile-keys
 
     restart: unless-stopped
 
 volumes:
   task-data:
+  profile-data:
+  profile-keys:

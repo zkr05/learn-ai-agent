@@ -28,6 +28,8 @@ venv/
 # Pages 构建产物（派生文件，可随时重建）
 _site/
 node_modules/
+study-review-agent/frontend/node_modules/
+study-review-agent/frontend/dist/
 
 # 本地运行产物（会被 Dockerfile 的 COPY 带进去，但没意义）
 *.local.md
@@ -39,6 +41,7 @@ study-review-agent/.local/
 **/*.db-journal
 **/*.db-wal
 **/*.db-shm
+**/profiles.key
 
 # 密钥 —— 绝对不能进镜像（镜像会被 push 到 registry）
 .env

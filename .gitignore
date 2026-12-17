@@ -25,5 +25,6 @@ _site/
 *.db-journal
 *.db-wal
 *.db-shm
+profiles.key
 # 分析脚本的产物（派生文件，不入库）
 run_log_stats.csv

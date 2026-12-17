@@ -1,0 +1,303 @@
+:root {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #233c34;
+  background: #f5f7f3;
+  --muted: #586e65;
+  --green: #146851;
+  --rule: #dbe4dc;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body, h1, h2, p, ol { margin: 0; }
+
+#app {
+  width: min(1100px, 90%);
+  margin: auto;
+  padding-bottom: 56px;
+}
+
+.masthead, .brand, .counts {
+  display: flex;
+  align-items: center;
+}
+
+.masthead {
+  justify-content: space-between;
+  min-height: 76px;
+  border-bottom: 1px solid var(--rule);
+  gap: 18px;
+}
+
+.brand { gap: 11px; font-weight: 700; font-size: 18px; }
+
+.book {
+  width: 24px;
+  height: 28px;
+  border: 2px solid var(--green);
+  border-radius: 3px 6px 6px 3px;
+  background: linear-gradient(to right, var(--green) 4px, transparent 4px);
+}
+
+.book::before {
+  content: "";
+  display: block;
+  width: 8px;
+  margin: 6px 0 0 8px;
+  border-top: 2px solid var(--green);
+}
+
+.storage-hint, .count-hint { color: var(--muted); font-size: 13px; }
+.storage-hint { text-align: right; }
+
+main { margin-top: clamp(24px, 5vh, 52px); }
+
+h1 {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: clamp(32px, 4vw, 44px);
+  letter-spacing: 0.03em;
+}
+
+.intro { color: var(--muted); margin-top: 8px; line-height: 1.75; }
+
+/* Flex 把两组内容沿水平方向推到两端，在竖直方向居中。 */
+.toolbar, .section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.toolbar { margin-bottom: 24px; }
+
+.layout-picker {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: #eaf0ea;
+}
+
+.layout-picker label { position: relative; }
+
+/* 让原生单选框覆盖整个选项，键盘也能操作。 */
+.layout-picker input, .file-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.layout-picker span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  color: var(--muted);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.layout-picker svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.layout-picker label:hover span { color: var(--green); }
+.layout-picker input:checked + span { background: var(--green); color: white; }
+.layout-picker input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* Grid 先扣掉 24px 的间距，再把剩余宽度按 3:2 分给正文和预览。 */
+.workspace {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.workspace.stacked {
+  grid-template-columns: 1fr;
+}
+
+.editor, .preview {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #d2dfd6;
+  border-radius: 16px;
+  box-shadow: 0 5px 16px #1e493509;
+  overflow: hidden;
+}
+
+.preview { padding: 0 24px; background: #fcfdfb; }
+
+.section-heading {
+  min-height: 62px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.editor .section-heading, .counts { margin: 0 24px; }
+h2 { font-size: 18px; }
+
+button {
+  font: inherit;
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+  color: var(--green);
+  padding: 10px 8px;
+  margin-right: -8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:hover { background: #e9f3ec; }
+button:focus-visible { outline: 2px solid var(--green); }
+
+.editor .section-heading { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; }
+.editor-actions, .file-picker { display: flex; align-items: center; gap: 6px; }
+.editor button { margin-right: 0; }
+
+.file-picker {
+  position: relative;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font-size: 14px;
+}
+
+.file-picker svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.file-picker:hover { background: #0e5743; }
+.file-picker:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.file-status {
+  background: #edf6ef;
+  color: #225641;
+  padding: 10px 24px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.file-status button { margin: 4px 12px 0 0; padding: 4px; text-decoration: underline; }
+.file-status.error { color: #913421; background: #fff2eb; }
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 250px;
+  height: clamp(320px, 42vh, 480px);
+  resize: vertical;
+  padding: 20px 24px;
+  border: none;
+  font: inherit;
+  line-height: 1.9;
+  color: #20332c;
+}
+
+textarea:focus { outline: 2px solid var(--green); outline-offset: -2px; }
+
+.counts {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  gap: 8px 16px;
+  padding: 16px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.counts strong { color: var(--green); font-size: 16px; }
+.count-hint { margin-left: auto; }
+
+.preview ol { padding: 0; list-style: none; }
+.preview li { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.preview li:last-child { border-bottom: none; }
+
+.line-number {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  background: #e1eee5;
+  padding: 3px 9px;
+  border-radius: 5px;
+}
+
+.preview p { margin-top: 9px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.preview .empty { color: var(--muted); margin: 20px 0; }
+
+.preview .section-heading { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; }
+.preview .review-status { color: var(--green); font-size: 14px; margin: 14px 0; }
+.preview .review-status.error {
+  color: #913421;
+  background: #fff2eb;
+  border-left: 3px solid #be563c;
+  border-radius: 6px;
+  padding: 12px 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.preview .review-status.error p { margin: 3px 0 0; }
+
+.review { padding-bottom: 18px; overflow-wrap: anywhere; }
+.review-meta { color: var(--muted); font-size: 13px; }
+.review section { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.review h3 { font-size: 16px; margin: 0; color: var(--green); }
+.review article + article { margin-top: 16px; }
+.review summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 5px 0;
+  line-height: 1.6;
+}
+.review summary:hover { color: var(--green); text-decoration: underline; }
+.review blockquote, .review pre, .fix {
+  margin: 6px 0 0;
+  padding: 12px 14px;
+  background: #f0f4f0;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.fix { background: #e7f4eb; }
+.fix p { margin-top: 4px; }
+.response { margin-top: 12px; }
+.response pre { max-height: 320px; overflow: auto; font-size: 13px; }
+
+/* 视口宽度包含 760px 这个边界。这里只改变排版，Vue 中的 layout 仍保留原值。 */
+@media (max-width: 760px) {
+  .layout-picker { display: none; }
+  .workspace { grid-template-columns: 1fr; gap: 16px; }
+  .toolbar { margin-bottom: 18px; }
+  .preview { padding: 0 16px; }
+  .masthead { min-height: 64px; }
+  .brand { font-size: 16px; gap: 7px; flex-shrink: 0; }
+  .editor .section-heading, .counts { margin: 0 16px; }
+  .file-status { padding: 10px 16px; }
+  .editor-actions, .preview-actions { flex-wrap: wrap; }
+  button, .file-picker { min-height: 44px; }
+  .file-picker { padding: 8px; }
+  textarea { min-height: 220px; height: clamp(220px, 38vh, 340px); padding: 16px; }
+  .count-hint, .storage-hint { font-size: 12px; }
+}
+
+/* 小屏再收窄左右留白，给标题和操作按钮留出空间。 */
+@media (max-width: 400px) {
+  #app { width: calc(100% - 24px); }
+  .masthead { gap: 8px; }
+  h2 { font-size: 16px; }
+  .preview { padding: 0 12px; }
+  .editor .section-heading, .counts { margin: 0 12px; }
+  textarea, .file-status { padding-inline: 12px; }
+  .counts { column-gap: 10px; }
+}

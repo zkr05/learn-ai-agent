@@ -8,6 +8,15 @@
 # 构建：docker build -t study-review-agent:dev .
 # 运行：docker compose up -d   →  http://127.0.0.1:8000/docs
 
+# 构建阶段：用 Node 把 Vue 和 TypeScript 编译成网页，先安装锁定版本的依赖。
+FROM node:24-bookworm-slim AS frontend-build
+WORKDIR /frontend
+COPY study-review-agent/frontend/package.json study-review-agent/frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY study-review-agent/frontend/ ./
+RUN npm run build
+
+# 运行阶段：由 FastAPI 同时提供网页和接口。
 # 1) 基础镜像。
 #    slim = 精简版 Debian（约 130 MB），自带 pip，够用。
 #    不用 alpine（约 50 MB）：它用 musl libc，装带 C 扩展的包容易编译失败。
@@ -39,12 +48,14 @@ RUN sed -i 's|http://deb.debian.org|https://mirrors.aliyun.com|g' /etc/apt/sourc
 #    顺序若反过来，你每改一行代码，pip 就要重装一遍。
 #    注意 COPY 的第二个参数：用相对路径时是相对 WORKDIR，不是相对上下文。
 COPY study-review-agent/requirements.txt study-review-agent/requirements.txt
-RUN pip install --no-cache-dir -r study-review-agent/requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --timeout 90 -r study-review-agent/requirements.txt
 
 # 5) 代码放最后：以后改代码只会让这一层失效，上面装的依赖全部命中缓存。
 #    `.` 是构建上下文的根（仓库根），`.` 是目标（WORKDIR，也就是 /app）。
 #    被排除掉的文件由 .dockerignore 决定 —— 那里排掉了 195.9 MB 的上游参考仓库。
 COPY . .
+# 主机的 dist 已被排除，容器里的页面总是来自上面的构建阶段。
+COPY --from=frontend-build /frontend/dist/ /app/study-review-agent/frontend/dist/
 
 # 6) 运行时的环境变量。
 #    PYTHONUNBUFFERED=1：让 print 立刻刷出来，不然 `docker logs` 要等缓冲满才看得到输出。

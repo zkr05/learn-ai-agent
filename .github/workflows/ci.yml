@@ -42,6 +42,25 @@ jobs:
       - name: SQLite 任务持久化（不调用模型）
         run: cd study-review-agent && python test_task_persistence.py
 
+      - name: 笔记复盘、加密配置和静态资源（离线）
+        working-directory: study-review-agent
+        run: |
+          python test_notes_review.py
+          python test_profiles.py
+          python test_workspace.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: study-review-agent/frontend/package-lock.json
+
+      - name: 检查 Vue 类型并构建页面
+        working-directory: study-review-agent/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
       - name: MCP 工具验收（3 个工具 / 11 组断言）
         run: cd study-review-agent && python test_mcp_reports.py
 
